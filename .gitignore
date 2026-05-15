@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.codex/
+.env
+.DS_Store
+npm-debug.log*
+public/models/*
+!public/models/.gitkeep
