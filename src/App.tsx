@@ -39,6 +39,7 @@ type ApiHealth = {
   hasApiKey: boolean;
 };
 
+// Opciones del modelo Tiny Face Detector: balancean velocidad y sensibilidad.
 const detectorOptions = new faceapi.TinyFaceDetectorOptions({
   inputSize: 224,
   scoreThreshold: 0.45
@@ -102,8 +103,11 @@ export default function App() {
       try {
         setModelStatus("Cargando modelos locales");
         await Promise.all([
+          // Modelo 1: detecta el rostro y devuelve el bounding box.
           faceapi.nets.tinyFaceDetector.loadFromUri("/models"),
+          // Modelo 2: estima 68 landmarks faciales sobre el rostro detectado.
           faceapi.nets.faceLandmark68TinyNet.loadFromUri("/models"),
+          // Modelo 3: clasifica la expresión facial en 7 categorías.
           faceapi.nets.faceExpressionNet.loadFromUri("/models")
         ]);
         if (!cancelled) {
@@ -247,8 +251,11 @@ export default function App() {
     context.clearRect(0, 0, width, height);
 
     const detection = await faceapi
+      // 1) Tiny Face Detector: busca un rostro en el frame actual.
       .detectSingleFace(video, detectorOptions)
+      // 2) Face Landmark 68 Tiny Net: calcula puntos clave del rostro detectado.
       .withFaceLandmarks(true)
+      // 3) Face Expression Net: calcula probabilidades por expresión facial.
       .withFaceExpressions();
 
     if (!detection) {
@@ -259,11 +266,13 @@ export default function App() {
     const resized = faceapi.resizeResults(detection, { width: metrics.width, height: metrics.height });
     const box = offsetRect(toRect(resized.detection.box), metrics.offsetX, metrics.offsetY);
     const probabilities = normalizeExpressions(resized.expressions as unknown as Record<string, number>);
+    // La emoción dominante es la categoría con mayor probabilidad.
     const [dominant, confidence] = getDominant(probabilities);
     const landmarkPoints = resized.landmarks.positions.map((point) => ({
       x: point.x + metrics.offsetX,
       y: point.y + metrics.offsetY
     }));
+    // Estas señales didácticas no vienen del clasificador: las calculamos con geometría de landmarks.
     const signals = analyzeFacialSignals(landmarkPoints, box);
 
     drawSignalZones(context, signals, width, height);
